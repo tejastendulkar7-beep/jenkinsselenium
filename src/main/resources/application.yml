@@ -1,0 +1,23 @@
+server:
+  port: ${APP_PORT:8081}
+  shutdown: graceful
+
+spring:
+  application:
+    name: jenkinsselenium
+  lifecycle:
+    timeout-per-shutdown-phase: 15s
+
+app:
+  version: ${APP_VERSION:1.0-SNAPSHOT}
+  environment: ${APP_ENV:ec2-prod}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
