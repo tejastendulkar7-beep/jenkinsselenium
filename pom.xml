@@ -53,6 +53,7 @@
     </dependencies>
 
     <build>
+        <finalName>jenkinsselenium-1.0-SNAPSHOT</finalName>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -71,6 +72,14 @@
                 <configuration>
                     <mainClass>com.example.jenkinsselenium.Application</mainClass>
                 </configuration>
+                <executions>
+                    <execution>
+                        <id>repackage</id>
+                        <goals>
+                            <goal>repackage</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>
