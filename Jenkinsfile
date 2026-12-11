@@ -8,18 +8,18 @@ pipeline {
             }
         }
 
-        stage('Build') {
-            steps {
-                echo 'Building the application...'
+        // stage('Build') {
+        //     steps {
+        //         echo 'Building the application...'
                 
-            }
-        }
+        //     }
+        // }
 
-        stage('Test') {
-            steps {
-                echo 'Running tests...'
-            }
-        }
+        // stage('Test') {
+        //     steps {
+        //         echo 'Running tests...'
+        //     }
+        // }
     }
 
     post {
