@@ -1,67 +1,63 @@
-// import org.junit.jupiter.api.Test;
-// import org.openqa.selenium.By;
-// import org.openqa.selenium.WebDriver;
-// import org.openqa.selenium.WebElement;
-// import org.openqa.selenium.chrome.ChromeDriver;
-// import org.openqa.selenium.chrome.ChromeOptions;
-// import org.openqa.selenium.support.ui.ExpectedConditions;
-// import org.openqa.selenium.support.ui.WebDriverWait;
+package com.example.jenkinsselenium;
 
-// import java.time.Duration;
+import org.junit.jupiter.api.Test;
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.chrome.ChromeOptions;
 
-// import static org.junit.jupiter.api.Assertions.assertEquals;
+import java.time.Duration;
 
-// public class FormTest {
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
-//     @Test
-//     public void testFormSubmission() throws Exception {
-//         // Set the path to ChromeDriver
-//         System.setProperty("webdriver.chrome.driver", "/usr/local/bin/chromedriver");
+public class DeploymentUITest {
 
-//         // Configure Chrome options for headless mode
-//         ChromeOptions options = new ChromeOptions();
-//         options.addArguments("--headless"); // Run Chrome in headless mode
-//         options.addArguments("--no-sandbox"); // Prevent sandbox issues
-//         options.addArguments("--disable-dev-shm-usage"); // Use shared memory for stability
-//         options.addArguments("--disable-gpu"); // Disable GPU for headless environments
-//         options.addArguments("--disable-background-timer-throttling"); // Optimize timers
-//         options.addArguments("--disable-renderer-backgrounding");
+    @Test
+    public void testSubmitButton() {
 
-//         // Initialize the WebDriver
-//         WebDriver driver = new ChromeDriver(options);
+        ChromeOptions options = new ChromeOptions();
+        options.addArguments("--headless=new");
+        options.addArguments("--no-sandbox");
+        options.addArguments("--disable-dev-shm-usage");
 
-//         try {
-//             // Navigate to the application
-//             // driver.get(System.getProperty("base.url", "http://localhost"));
-//             driver.get(System.getProperty("base.url", "http://3.231.165.20:8081/"));
+        WebDriver driver = new ChromeDriver(options);
 
-//             // Use WebDriverWait to handle dynamic elements
-//             WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+        try {
+            driver.manage().timeouts()
+                .implicitlyWait(Duration.ofSeconds(5));
 
-//             // Locate form fields
-//             WebElement nameField = wait.until(ExpectedConditions.visibilityOfElementLocated(By.id("name")));
-//             WebElement emailField = driver.findElement(By.id("email"));
-//             WebElement submitButton = driver.findElement(By.xpath("//button[@type='submit']"));
+            driver.get("http://localhost:8081/");
 
-//             // Fill in the form
-//             nameField.sendKeys("John Doe");
-//             emailField.sendKeys("john.doe@example.com");
+            driver.findElement(By.id("version"))
+                .sendKeys("1.0");
 
-//             // Submit the form
-//             submitButton.click();
+            driver.findElement(By.id("environment"))
+                .sendKeys("DEV");
 
-//             // Validate the success message
-//             WebElement successMessage = wait.until(ExpectedConditions.visibilityOfElementLocated(By.tagName("h1")));
-//             String actualMessage = successMessage.getText();
-//             String expectedMessage = "Thank You, John Doe!";
-//             assertEquals(expectedMessage, actualMessage, "Success message should match");
+            driver.findElement(By.id("submitBtn"))
+                .click();
 
-//         } catch (Exception e) {
-//             e.printStackTrace();
-//             throw new RuntimeException("Test failed due to an exception: " + e.getMessage());
-//         } finally {
-//             // Close the browser
-//             driver.quit();
-//         }
-//     }
-// }
+            org.openqa.selenium.support.ui.WebDriverWait wait =
+                new org.openqa.selenium.support.ui.WebDriverWait(
+                    driver, Duration.ofSeconds(10)
+                );
+
+            wait.until(d ->
+                !d.findElement(By.id("message"))
+                    .getText().isEmpty()
+            );
+
+            String message = driver.findElement(By.id("message"))
+                .getText();
+
+            assertEquals(
+                "Deployment submitted successfully",
+                message,
+                "Submit button is not working correctly!"
+            );
+
+        } finally {
+            driver.quit();
+        }
+    }
+}
