@@ -66,7 +66,7 @@ stage('Deploy') {
         sh '''
             docker run -d \
               --name jenkins-selenium \
-              -p 8081:8080 \
+              -p 8081:80 \
               --restart unless-stopped \
               jenkins-selenium:latest
         '''
