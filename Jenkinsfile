@@ -20,5 +20,24 @@ pipeline {
                 sh 'mvn clean package -DskipTests'
             }
         }
+         stage('SonarCloud Analysis') {
+            steps {
+                withSonarQubeEnv('SonarCloud') {
+                    sh '''
+                        mvn sonar:sonar \
+                        -Dsonar.projectKey=jenkins-cloud_jenkins-cloud \
+                        -Dsonar.organization=jenkins-cloud
+                    '''
+                }
+            }
+        }
+
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 10, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
     }
 }
