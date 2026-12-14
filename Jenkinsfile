@@ -22,7 +22,7 @@ pipeline {
         }
          stage('SonarCloud Analysis') {
             steps {
-                withSonarQubeEnv('SonarCloud') {
+                withSonarQubeEnv('SonarCLoud') {
                     sh '''
                         mvn sonar:sonar \
                         -Dsonar.projectKey=jenkins-cloud_jenkins-cloud \
