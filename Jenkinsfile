@@ -82,21 +82,28 @@ stage('Deploy') {
             
         }
     stage('Push Image') {
-        steps {
-            withCredentials([usernamePassword(
-                credentialsId: 'docker-prod',
-                usernameVariable: 'DOCKER_USER',
-                passwordVariable: 'DOCKER_PASS'
-            )]) {
-                sh '''
-                    echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
-                    docker tag jenkins-selenium:latest tejasdocker12/vpa-prod:latest
-                    docker tag jenkins-selenium:latest tejasdocker12/vpa-prod:${BUILD_NUMBER}
-                    docker push tejasdocker12/vpa-prod:latest
-                    docker push tejasdocker12/vpa-prod:${BUILD_NUMBER}
-                '''
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'docker-prod',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
+                    sh '''
+                        echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+                        docker tag jenkins-selenium:latest tejasdocker12/vpa-prod:latest
+                        docker tag jenkins-selenium:latest tejasdocker12/vpa-prod:${BUILD_NUMBER}
+
+                        IMAGE_ID=$(docker images -q tejasdocker12/vpa-prod:${BUILD_NUMBER} | head -n 1)
+                        echo "=========================================="
+                        echo "COPY THIS IMAGE ID FOR GOCD: ${IMAGE_ID}"
+                        echo "IMAGE TAGS: tejasdocker12/vpa-prod:latest , tejasdocker12/vpa-prod:${BUILD_NUMBER}"
+                        echo "=========================================="
+
+                        docker push tejasdocker12/vpa-prod:latest
+                        docker push tejasdocker12/vpa-prod:${BUILD_NUMBER}
+                    '''
+                }
             }
-        }
-    } 
+        } 
 
     }}
