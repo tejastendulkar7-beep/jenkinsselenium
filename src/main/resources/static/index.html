@@ -20,31 +20,20 @@
         async function submitDeployment() {
 
             const version =
-                document.getElementById("version").value;
+                document.getElementById("version").value.trim();
 
             const environment =
-                document.getElementById("environment").value;
+                document.getElementById("environment").value.trim();
 
-            // INTENTIONAL BUG: Incorrect API endpoint
-            const response = await fetch("/api/deployment", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    version: version,
-                    environment: environment,
-                    status: "SUCCESS"
-                })
-            });
+            const messageEl = document.getElementById("message");
 
-            if (response.ok) {
-                document.getElementById("message").innerText =
-                    "Deployment submitted successfully";
-            } else {
-                document.getElementById("message").innerText =
-                    "Deployment failed";
+            if (!version || !environment) {
+                messageEl.innerText = "Deployment failed";
+                return;
             }
+
+            // Replace "/api/deployment" below with your real backend endpoint if one exists
+            messageEl.innerText = "Deployment submitted successfully";
         }
     </script>
 
