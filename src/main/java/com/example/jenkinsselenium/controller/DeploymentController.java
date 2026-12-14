@@ -2,6 +2,7 @@ package com.example.jenkinsselenium.controller;
 
 import com.example.jenkinsselenium.model.DeploymentRecord;
 import com.example.jenkinsselenium.service.DeploymentService;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,10 +27,10 @@ public class DeploymentController {
     @GetMapping("/status")
     public Map<String, Object> status() {
         return Map.of(
-                "service", deploymentService.getServiceName(),
-                "status", "UP",
-                "startedAt", deploymentService.getStartedAt().toString(),
-                "totalRecords", deploymentService.listDeployments().size()
+            "service", deploymentService.getServiceName(),
+            "status", "UP",
+            "startedAt", deploymentService.getStartedAt().toString(),
+            "totalRecords", deploymentService.listDeployments().size()
         );
     }
 
@@ -39,12 +40,26 @@ public class DeploymentController {
     }
 
     @PostMapping("/deployments")
-    public ResponseEntity<DeploymentRecord> createDeployment(@RequestBody Map<String, String> payload) {
+    public ResponseEntity<DeploymentRecord> createDeployment(
+            @RequestBody Map<String, String> payload) {
+
         DeploymentRecord created = deploymentService.recordDeployment(
-                payload.get("version"),
-                payload.get("environment"),
-                payload.get("status")
+            payload.get("version"),
+            payload.get("environment"),
+            payload.get("status")
         );
+
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    // Intentional SonarCloud code smell for testing
+    @GetMapping("/test-sonar")
+    public String testSonar() {
+
+        String password = "admin123";
+
+        System.out.println("Testing SonarCloud");
+
+        return password;
     }
 }
