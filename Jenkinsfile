@@ -81,4 +81,22 @@ stage('Deploy') {
             }
             
         }
+    stage('Push Image') {
+        steps {
+            withCredentials([usernamePassword(
+                credentialsId: 'dockerhub-creds',
+                usernameVariable: 'DOCKER_USER',
+                passwordVariable: 'DOCKER_PASS'
+            )]) {
+                sh '''
+                    echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+                    docker tag jenkins-selenium:latest tejasdocker12/vpa-prod:latest
+                    docker tag jenkins-selenium:latest tejasdocker12/vpa-prod:${BUILD_NUMBER}
+                    docker push tejasdocker12/vpa-prod:latest
+                    docker push tejasdocker12/vpa-prod:${BUILD_NUMBER}
+                '''
+            }
+        }
+    } 
+
     }}
