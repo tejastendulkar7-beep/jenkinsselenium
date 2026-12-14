@@ -72,5 +72,13 @@ stage('Deploy') {
         '''
     }
 }
-    }
-}
+    stage('Selenium Tests') {
+            steps {
+                sh '''
+                    sleep 10
+                    mvn test -Dtest=com.example.jenkinsselenium.DeploymentUITest
+                '''
+            }
+            
+        }
+    }}
