@@ -84,7 +84,7 @@ stage('Deploy') {
     stage('Push Image') {
         steps {
             withCredentials([usernamePassword(
-                credentialsId: 'dockerhub-creds',
+                credentialsId: 'docker-prod',
                 usernameVariable: 'DOCKER_USER',
                 passwordVariable: 'DOCKER_PASS'
             )]) {
