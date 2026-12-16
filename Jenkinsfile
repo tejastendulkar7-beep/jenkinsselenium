@@ -7,6 +7,11 @@ pipeline {
         disableConcurrentBuilds()
     }
 
+    environment {
+        DOCKER_REPO = 'tejasdocker12/vpa-prod'
+        TEST_CONTAINER = "ci-test-${BUILD_NUMBER}"
+    }
+
     stages {
 
         stage('Checkout, Build and SonarCloud') {
@@ -24,11 +29,13 @@ pipeline {
                     }
                 }
 
-                stage('Build') {
+                stage('Build and Unit Tests') {
                     steps {
                         sh '''
                             export MAVEN_OPTS="-Xms128m -Xmx384m"
-                            mvn clean package -DskipTests
+
+                            mvn clean verify \
+                            -Dtest='!DeploymentUITest'
                         '''
                     }
                 }
@@ -59,9 +66,6 @@ pipeline {
         }
 
         stage('Quality Gate') {
-            agent {
-                label 'Jenkins-Agent'
-            }
             steps {
                 timeout(time: 10, unit: 'MINUTES') {
                     waitForQualityGate abortPipeline: true
@@ -69,10 +73,10 @@ pipeline {
             }
         }
 
-        stage('Docker Build and Deployment') {
+        stage('Docker Build and Testing') {
 
             agent {
-                label 'deployment-agent'
+                label 'Jenkins-Agent'
             }
 
             stages {
@@ -84,94 +88,176 @@ pipeline {
                     }
                 }
 
-                stage('Docker Build') {
+                stage('Build Docker Image') {
                     steps {
                         sh '''
-                            docker build -t jenkins-selenium:latest .
+                            docker build \
+                            -t "$DOCKER_REPO:$BUILD_NUMBER" .
                         '''
                     }
                 }
 
-                stage('Stop Old Container') {
+                stage('Start Temporary Test Container') {
                     steps {
                         sh '''
-                            echo "Checking existing containers..."
-                            docker ps -a
+                            docker rm -f "$TEST_CONTAINER" 2>/dev/null || true
 
-                            if docker ps -a --format '{{.Names}}' | grep -Fxq 'jenkins-selenium'; then
-                                echo "Existing container found"
-                                docker stop jenkins-selenium || true
-                                docker rm jenkins-selenium
-                            else
-                                echo "No existing application container found"
-                            fi
-                        '''
-                    }
-                }
-
-                stage('Deploy') {
-                    steps {
-                        sh '''
                             docker run -d \
-                              --name jenkins-selenium \
-                              -p 8081:80 \
-                              --restart unless-stopped \
-                              jenkins-selenium:latest
+                            --name "$TEST_CONTAINER" \
+                            -p 127.0.0.1::80 \
+                            "$DOCKER_REPO:$BUILD_NUMBER"
+
+                            TEST_PORT=$(docker port "$TEST_CONTAINER" 80/tcp | head -n 1 | awk -F: '{print $NF}')
+
+                            echo "$TEST_PORT" > test-port.txt
+
+                            echo "Temporary test port: $TEST_PORT"
                         '''
                     }
                 }
 
-                stage('Selenium Tests') {
+                stage('Application Health Check') {
                     steps {
                         sh '''
-                            echo "Waiting for application to start..."
-                            sleep 10
-                            mvn test -Dtest=com.example.jenkinsselenium.DeploymentUITest
+                            TEST_PORT=$(cat test-port.txt)
+
+                            echo "Waiting for application..."
+
+                            for i in $(seq 1 20); do
+
+                                if curl -fsS \
+                                "http://127.0.0.1:$TEST_PORT/api/status"; then
+
+                                    echo "Application is healthy"
+                                    exit 0
+                                fi
+
+                                sleep 3
+                            done
+
+                            echo "Application health check failed"
+
+                            docker logs "$TEST_CONTAINER"
+
+                            exit 1
                         '''
                     }
                 }
 
-                stage('Push Image') {
+                stage('Selenium UI Tests') {
+                    steps {
+                        sh '''
+                            export MAVEN_OPTS="-Xms128m -Xmx384m"
+
+                            TEST_PORT=$(cat test-port.txt)
+
+                            mvn test \
+                            -Dtest=com.example.jenkinsselenium.DeploymentUITest \
+                            -Dapp.url="http://127.0.0.1:$TEST_PORT"
+                        '''
+                    }
+                }
+
+                stage('Remove Test Container') {
+                    steps {
+                        sh '''
+                            docker rm -f "$TEST_CONTAINER" || true
+                        '''
+                    }
+                }
+
+                stage('Push Tested Image') {
                     steps {
                         withCredentials([usernamePassword(
                             credentialsId: 'docker-prod',
                             usernameVariable: 'DOCKER_USER',
                             passwordVariable: 'DOCKER_PASS'
                         )]) {
+
                             sh '''
+                                set -e
+
                                 echo "$DOCKER_PASS" | docker login \
-                                  -u "$DOCKER_USER" \
-                                  --password-stdin
+                                -u "$DOCKER_USER" \
+                                --password-stdin
 
-                                docker tag jenkins-selenium:latest tejasdocker12/vpa-prod:latest
-                                docker tag jenkins-selenium:latest tejasdocker12/vpa-prod:${BUILD_NUMBER}
+                                docker push "$DOCKER_REPO:$BUILD_NUMBER"
 
-                                IMAGE_ID=$(docker inspect --format='{{.Id}}' tejasdocker12/vpa-prod:${BUILD_NUMBER})
+                                docker tag \
+                                "$DOCKER_REPO:$BUILD_NUMBER" \
+                                "$DOCKER_REPO:latest"
 
-                                echo "=========================================="
-                                echo "IMAGE ID FOR GOCD: ${IMAGE_ID}"
-                                echo "IMAGE TAGS:"
-                                echo "tejasdocker12/vpa-prod:latest"
-                                echo "tejasdocker12/vpa-prod:${BUILD_NUMBER}"
-                                echo "=========================================="
+                                docker push "$DOCKER_REPO:latest"
 
-                                docker push tejasdocker12/vpa-prod:latest
-                                docker push tejasdocker12/vpa-prod:${BUILD_NUMBER}
+                                docker logout
                             '''
                         }
                     }
+                }
+
+                stage('Tested Image Output') {
+                    steps {
+                        script {
+
+                            def image = "${env.DOCKER_REPO}:${env.BUILD_NUMBER}"
+
+                            def digest = sh(
+                                script: """
+                                    docker image inspect \
+                                    --format='{{index .RepoDigests 0}}' \
+                                    '${image}'
+                                """,
+                                returnStdout: true
+                            ).trim()
+
+                            echo """
+                            ==========================================
+
+                            CI PIPELINE SUCCESSFUL
+
+                            Unit Tests       : PASSED
+                            SonarCloud       : PASSED
+                            Quality Gate     : PASSED
+                            Health Check     : PASSED
+                            Selenium Tests   : PASSED
+
+                            TESTED DOCKER IMAGE:
+
+                            ${image}
+
+                            IMAGE DIGEST:
+
+                            ${digest}
+
+                            Use this image in your deployment pipeline.
+
+                            ==========================================
+                            """
+
+                            currentBuild.description = "Tested image: ${image}"
+                        }
+                    }
+                }
+            }
+
+            post {
+                always {
+                    sh '''
+                        docker rm -f "$TEST_CONTAINER" 2>/dev/null || true
+                    '''
                 }
             }
         }
     }
 
     post {
+
         success {
-            echo 'CI/CD Pipeline completed successfully!'
+            echo 'CI completed successfully. Image is ready for deployment.'
         }
 
         failure {
-            echo 'CI/CD Pipeline failed. Check stage logs.'
+            echo 'CI failed. No image from this run should be deployed.'
         }
 
         always {
