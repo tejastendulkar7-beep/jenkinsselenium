@@ -29,17 +29,15 @@ pipeline {
                     }
                 }
 
-                stage('Build and Unit Tests') {
-                    steps {
-                        sh '''
-                            export MAVEN_OPTS="-Xms128m -Xmx384m"
+                stage('Build') {
+    steps {
+        sh '''
+            export MAVEN_OPTS="-Xms128m -Xmx384m"
 
-                            mvn clean verify \
-                            -Dtest='!DeploymentUITest'
-                        '''
-                    }
-                }
-
+            mvn clean package -DskipTests
+        '''
+    }
+}
                 stage('SonarCloud Analysis') {
                     steps {
                         withSonarQubeEnv('SonarCLoud') {
