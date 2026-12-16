@@ -1,41 +1,418 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Deployment Portal</title>
+    <style>
+        :root {
+            --bg-canvas: #f4f6fb;
+            --surface: #ffffff;
+            --surface-subtle: #f8fafc;
+            --ink-primary: #0f172a;
+            --ink-secondary: #475569;
+            --ink-muted: #64748b;
+            --border: #e2e8f0;
+            --accent: #1d4ed8;
+            --accent-hover: #1e40af;
+            --accent-soft: #eff6ff;
+            --success-bg: #ecfdf5;
+            --success-ink: #065f46;
+            --success-border: #a7f3d0;
+            --error-bg: #fef2f2;
+            --error-ink: #991b1b;
+            --error-border: #fecaca;
+            --card-grad-1: #0b132b;
+            --card-grad-2: #1c2541;
+            --card-grad-3: #2563eb;
+            --radius-lg: 16px;
+            --radius-md: 10px;
+            --shadow-card: 0 18px 36px -12px rgba(15, 23, 42, 0.28);
+            --shadow-panel: 0 8px 24px -6px rgba(15, 23, 42, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+            background:
+                radial-gradient(circle at 12% 10%, rgba(37, 99, 235, 0.08), transparent 42%),
+                radial-gradient(circle at 88% 85%, rgba(14, 165, 233, 0.08), transparent 45%),
+                var(--bg-canvas);
+            color: var(--ink-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .portal-shell {
+            width: 100%;
+            max-width: 820px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-panel);
+            overflow: hidden;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 24px;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface-subtle);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-mark {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #1d4ed8, #0ea5e9);
+            display: grid;
+            place-items: center;
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 14px;
+            letter-spacing: 0.02em;
+        }
+
+        .brand-title {
+            margin: 0;
+            font-size: 17px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+        }
+
+        .env-pill {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--accent);
+            background: var(--accent-soft);
+            border: 1px solid #bfdbfe;
+            padding: 4px 10px;
+            border-radius: 999px;
+        }
+
+        .portal-grid {
+            display: grid;
+            grid-template-columns: 1.05fr 1fr;
+            gap: 24px;
+            padding: 24px;
+            align-items: start;
+        }
+
+        @media (max-width: 720px) {
+            .portal-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Virtual Release Pass / Card Preview */
+        .release-card {
+            background: linear-gradient(135deg, var(--card-grad-1) 0%, var(--card-grad-2) 58%, var(--card-grad-3) 140%);
+            color: #ffffff;
+            border-radius: var(--radius-lg);
+            padding: 22px;
+            box-shadow: var(--shadow-card);
+            position: relative;
+            overflow: hidden;
+            min-height: 210px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .release-card::after {
+            content: "";
+            position: absolute;
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.06);
+            top: -70px;
+            right: -60px;
+            pointer-events: none;
+        }
+
+        .card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 1;
+        }
+
+        .card-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: rgba(255, 255, 255, 0.72);
+            font-weight: 600;
+        }
+
+        .emv-chip {
+            width: 38px;
+            height: 28px;
+            border-radius: 6px;
+            background: linear-gradient(135deg, #fbbf24, #d97706);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+        }
+
+        .card-version {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            margin: 18px 0 14px;
+            z-index: 1;
+        }
+
+        .card-meta {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            font-size: 12px;
+            z-index: 1;
+        }
+
+        .card-meta span {
+            display: block;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: rgba(255, 255, 255, 0.65);
+            margin-bottom: 2px;
+        }
+
+        .card-meta strong {
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        /* Form Panel */
+        .form-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+        }
+
+        .form-panel h2 {
+            margin: 0 0 4px;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .form-subtitle {
+            margin: 0 0 18px;
+            font-size: 13px;
+            color: var(--ink-secondary);
+        }
+
+        .field {
+            margin-bottom: 14px;
+        }
+
+        .field label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--ink-secondary);
+            margin-bottom: 6px;
+        }
+
+        .field input {
+            width: 100%;
+            padding: 11px 13px;
+            font-size: 14px;
+            color: var(--ink-primary);
+            background: var(--surface-subtle);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            outline: none;
+            transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+        }
+
+        .field input:focus {
+            background: #ffffff;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
+        }
+
+        .presets {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        .preset-chip {
+            border: 1px solid var(--border);
+            background: var(--surface-subtle);
+            color: var(--ink-secondary);
+            font-size: 12px;
+            font-weight: 600;
+            padding: 5px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .preset-chip:hover {
+            border-color: #93c5fd;
+            color: var(--accent);
+            background: var(--accent-soft);
+        }
+
+        #submitBtn {
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #ffffff;
+            background: var(--accent);
+            border: none;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: background-color 0.15s, transform 0.05s;
+        }
+
+        #submitBtn:hover {
+            background: var(--accent-hover);
+        }
+
+        #submitBtn:active {
+            transform: translateY(1px);
+        }
+
+        #message {
+            margin: 14px 0 0;
+            min-height: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 0;
+            border-radius: var(--radius-md);
+            color: var(--ink-secondary);
+        }
+
+        #message.is-success {
+            padding: 10px 12px;
+            background: var(--success-bg);
+            color: var(--success-ink);
+            border: 1px solid var(--success-border);
+        }
+
+        #message.is-error {
+            padding: 10px 12px;
+            background: var(--error-bg);
+            color: var(--error-ink);
+            border: 1px solid var(--error-border);
+        }
+    </style>
 </head>
 <body>
+    <div class="portal-shell">
+        <div class="topbar">
+            <div class="brand">
+                <div class="brand-mark">DP</div>
+                <h1 class="brand-title">Deployment Portal</h1>
+            </div>
+            <span class="env-pill" id="previewBadge">READY</span>
+        </div>
 
-    <h2>Deployment Portal</h2>
+        <div class="portal-grid">
+            <section class="release-card" aria-label="Deployment Pass Preview">
+                <div class="card-top">
+                    <span class="card-label">Release Pass · VPA-PROD</span>
+                    <div class="emv-chip" aria-hidden="true"></div>
+                </div>
 
-    <input id="version" placeholder="Version">
-    <input id="environment" placeholder="Environment">
+                <div class="card-version" id="previewVersion">v1.0.0</div>
 
-    <button id="submitBtn" onclick="submitDeployment()">
-        Submit
-    </button>
+                <div class="card-meta">
+                    <div>
+                        <span>Target Slot</span>
+                        <strong id="previewEnv">UNASSIGNED</strong>
+                    </div>
+                    <div>
+                        <span>Pipeline</span>
+                        <strong>CI / CD</strong>
+                    </div>
+                </div>
+            </section>
 
-    <p id="message"></p>
+            <section class="form-panel">
+                <h2>Trigger Release</h2>
+                <p class="form-subtitle">Enter target build version and environment slot.</p>
+
+                <div class="presets">
+                    <button type="button" class="preset-chip" onclick="applyPreset('v1.0.0', 'BLUE')">BLUE · 8081</button>
+                    <button type="button" class="preset-chip" onclick="applyPreset('v1.0.0', 'GREEN')">GREEN · 8082</button>
+                </div>
+
+                <div class="field">
+                    <label for="version">Version</label>
+                    <input id="version" placeholder="Version" oninput="syncPreview()" />
+                </div>
+
+                <div class="field">
+                    <label for="environment">Environment</label>
+                    <input id="environment" placeholder="Environment" oninput="syncPreview()" />
+                </div>
+
+                <button id="submitBtn" type="button" onclick="submitDeployment()">
+                    Submit
+                </button>
+
+                <p id="message" role="status"></p>
+            </section>
+        </div>
+    </div>
 
     <script>
+        function syncPreview() {
+            const versionVal = document.getElementById("version").value.trim();
+            const envVal = document.getElementById("environment").value.trim();
+
+            document.getElementById("previewVersion").innerText = versionVal || "v0.0.0";
+            document.getElementById("previewEnv").innerText = envVal ? envVal.toUpperCase() : "UNASSIGNED";
+            document.getElementById("previewBadge").innerText = envVal ? envVal.toUpperCase() : "READY";
+        }
+
+        function applyPreset(ver, env) {
+            document.getElementById("version").value = ver;
+            document.getElementById("environment").value = env;
+            syncPreview();
+        }
+
         async function submitDeployment() {
-
-            const version =
-                document.getElementById("version").value.trim();
-
-            const environment =
-                document.getElementById("environment").value.trim();
-
+            const version = document.getElementById("version").value.trim();
+            const environment = document.getElementById("environment").value.trim();
             const messageEl = document.getElementById("message");
+
+            messageEl.classList.remove("is-success", "is-error");
 
             if (!version || !environment) {
                 messageEl.innerText = "Deployment failed";
+                messageEl.classList.add("is-error");
                 return;
             }
 
             // Replace "/api/deployment" below with your real backend endpoint if one exists
             messageEl.innerText = "Deployment submitted successfully";
+            messageEl.classList.add("is-success");
         }
     </script>
-
 </body>
 </html>
